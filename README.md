@@ -7,7 +7,7 @@
 
 - **บนเครื่องตัวเอง:** ดาวน์โหลด `index.html` แล้วดับเบิลคลิกเปิดในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร
 - **เป็นเว็บบน GitHub:** ไปที่ Settings → Pages → Source เลือก `Deploy from a branch` → branch `main` / โฟลเดอร์ `/ (root)` → Save รอสักครู่จะได้ลิงก์ `https://<ชื่อผู้ใช้>.github.io/<ชื่อ repo>/`
-- https://Napapha038.github.io/WashQ/
+- https://Napapha038.github.io/WashQ/index-2.html
 
 ## วิธีเดโม
 
