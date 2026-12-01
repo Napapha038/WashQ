@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WashQ ต้นแบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product demo: friendly, clear, shown to judges
+   IDEA a dorm laundry room: a row of front-loaders beside the tenant's phone
+   PICTURE four drawn washers with live portholes and lid locks + a phone running the app
+   COLOUR white ground, detergent-blue room band, coin-sign yellow for action, coral for fines
+   TYPE Prompt for headings and big numbers + IBM Plex Sans Thai for text
+   LAYOUT laptop: control bar, laundry room left, phone right; phone: controls, phone, room, log */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1022);--ink:light-dark(#121826,#eef1fb);--mute:light-dark(#5a6478,#a4adc6);--line:light-dark(#e2e6ef,#27304d);--card:light-dark(#f3f5fa,#161d38);--blue:light-dark(#1d4ed8,#2347b8);--sun:#ffc928;--coral:light-dark(#d93b40,#ff6b6f);--green:light-dark(#0f8f4a,#3ccf7c);--scr:light-dark(#ffffff,#0f1530)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai","Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer}
+.top{padding:20px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;margin:0;font-weight:700}
+.sub{margin:6px 0 0;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clock{font:700 34px/1 Prompt,sans-serif;font-variant-numeric:tabular-nums;margin-right:6px;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:0 12px;min-height:44px;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:0 14px;min-height:44px;font-size:15px}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--blue);color:#fff;border-color:transparent}
+.btn.sun{background:var(--sun);color:#1a1400;border-color:transparent;font-weight:600}
+.btn.ghost{background:transparent;color:#fff;border-color:#55607a}
+.btn.sm{min-height:44px;font-size:14px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:stretch}
+.room{background:var(--blue);background-image:repeating-linear-gradient(0deg,rgb(255 255 255/.05) 0 2px,transparent 2px 64px),repeating-linear-gradient(90deg,rgb(255 255 255/.05) 0 2px,transparent 2px 64px);padding:24px max(3vw,16px) 28px;color:#fff}
+.room h2{font-size:24px;margin:0;line-height:1.2}
+.steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 18px;padding:0;list-style:none;font-size:14px;color:#dfe6ff}
+.steps b{color:var(--sun);font-weight:600;margin-right:4px}
+.wms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(min-width:1360px){.wms{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.wm{background:linear-gradient(180deg,#fbfcfe,#e6eaf2);color:#141a28;border-radius:16px;padding:12px 12px 14px;box-shadow:0 3px 0 #0b2a8a,inset 0 -3px 0 #cfd6e3;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hd b{font:600 16px Prompt,sans-serif}
+.hd small{display:block;font-size:12px;color:#4a5670;font-weight:400}
+.lcd{background:#0f1e2b;color:#8dffbe;font:600 15px/1 Prompt,sans-serif;font-variant-numeric:tabular-nums;padding:7px 9px;border-radius:7px;white-space:nowrap}
+.s-done .lcd{color:#ffd166}
+.s-reserved .lcd,.s-loading .lcd{color:#ffe28a}
+.door{width:min(150px,74%);aspect-ratio:1;margin:2px auto 0;border-radius:50%;background:#c9d1de;padding:10px;box-shadow:inset 0 2px 0 #fff,0 3px 0 #9aa6b8;position:relative}
+.s-reserved .door{box-shadow:0 0 0 4px var(--sun),0 3px 0 #9aa6b8}
+.drum{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d6e2f2 60%,#b8c7dc);position:relative;overflow:hidden;border:3px solid #8e9bb0}
+.s-running .drum{background:radial-gradient(circle at 35% 30%,#d9ecff,#6fa8ff 55%,#2f6fe0)}
+.spin{position:absolute;inset:12%}
+.spin i{position:absolute;width:40%;height:30%;border-radius:42% 58% 45% 52%;opacity:.95}
+.s-running .spin{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lockb{position:absolute;right:-6px;bottom:-2px;background:#141a28;color:#fff;border-radius:999px;padding:3px 9px;font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.open .lockb{background:#0f8f4a}
+.who{font-size:14px;text-align:center;min-height:2.9em;line-height:1.4}
+.who span{color:#4a5670}
+.wm .btn{width:100%;background:#141a28;color:#fff;border:0}
+.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.progs button{min-height:48px;border-radius:10px;border:1px solid #9aa6b8;background:#fff;color:#141a28;font-size:13px;line-height:1.25}
+.progs button:hover{border-color:#141a28}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.opts button{min-height:64px;border-radius:12px;border:1px solid var(--line);background:var(--scr);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.3;padding:6px 2px}
+.opts button:hover{border-color:var(--ink)}
+.opts b{font:600 14px Prompt,sans-serif}
+.api{font-size:12px;color:#3c4a66}
+.api summary{cursor:pointer;min-height:28px}
+.api pre{margin:6px 0 0;background:#0f1e2b;color:#cfe3ff;border-radius:8px;padding:8px;font-size:12px;overflow-x:auto}
+.note{font-size:13px;color:#dfe6ff;margin:16px 0 0}
+.side{padding:20px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;border-left:1px solid var(--line)}
+.acct{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.acct button{position:relative;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14px}
+.acct button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:transparent}
+.badge{position:absolute;top:-6px;right:-4px;background:var(--coral);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+.phone{width:min(360px,100%);height:740px;background:#0e1424;border-radius:42px;padding:11px;position:relative}
+.scr{background:var(--scr);border-radius:32px;height:100%;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sbar{display:flex;justify-content:space-between;padding:11px 24px 4px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.app{flex:1;overflow-y:auto;padding:4px 16px 24px}
+.hi{margin:6px 0 12px}
+.hi b{display:block;font:600 22px/1.25 Prompt,sans-serif}
+.hi span{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 2px;font-size:17px;line-height:1.3}
+.card p{margin:6px 0 0;font-size:15px}
+.bigt{font:700 46px/1 Prompt,sans-serif;font-variant-numeric:tabular-nums;margin:10px 0 4px}
+.muted{color:var(--mute);font-size:14px}
+.warn{background:color-mix(in srgb,var(--coral) 13%,var(--scr));border:1px solid color-mix(in srgb,var(--coral) 40%,transparent)}
+.ready{background:color-mix(in srgb,var(--sun) 30%,var(--scr))}
+.track{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:8px 0}
+.track i{display:block;height:100%;width:0;background:var(--blue)}
+.full{width:100%;margin-top:12px}
+.sec{font:600 15px Prompt,sans-serif;margin:18px 0 4px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list li>span:last-child{text-align:right}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.inb li{display:block}
+.inb time{color:var(--mute);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+.inb .al{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--mute)}
+.stats div{background:var(--card);border-radius:12px;padding:8px 2px}
+.stats b{display:block;font:700 24px/1.1 Prompt,sans-serif;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#storage{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}
+.tests li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;justify-content:start}
+.ok{color:var(--green);font-weight:600}
+.no{color:var(--coral);font-weight:600}
+.toast{position:absolute;left:12px;right:12px;top:38px;z-index:3;padding:10px 14px;border-radius:14px;font-size:14px;background:var(--ink);color:var(--bg)}
+.toast.err{background:var(--coral);color:#fff}
+.ov{position:absolute;inset:0;z-index:5;background:#141a28;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;gap:10px}
+.ov h3{font-size:21px;line-height:1.35;margin:6px 0 0}
+.ov p{color:#b9c2d8;font-size:14px;margin:0}
+.ring{width:96px;height:96px;border-radius:50%;background:var(--sun);color:#141a28;display:grid;place-items:center;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--scr);border-radius:24px;padding:20px;box-shadow:0 -10px 30px rgb(0 0 0/.3);text-align:center}
+.sheet h3{margin:0;font-size:19px}
+.bank{border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0 4px;text-align:left;background:var(--card)}
+.bank b{display:block;font:700 30px/1.1 Prompt,sans-serif;margin:4px 0}
+.bank small{color:var(--mute);font-size:13px}
+.mini{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap}
+.mrow{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.usage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;font-size:13px;margin-top:8px}
+.usage time{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+.usage .bar{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.usage .bar i{display:block;height:100%;background:var(--blue)}
+.usage .q i{background:var(--green)}
+.usage span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.s-broken .drum{background:repeating-linear-gradient(45deg,#d3d8e0 0 8px,#bcc3cf 8px 16px)}
+.s-broken .lcd{color:#ff8a8a}
+.logw{padding:22px max(4vw,16px) 36px;border-top:1px solid var(--line)}
+.logh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.logh h2{margin:0;font-size:22px}
+.logw ol{list-style:none;margin:12px 0 0;padding:0;max-height:320px;overflow:auto}
+.logw li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.logw time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.foot{font-size:13px;color:var(--mute);margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.s-running .spin,.ring{animation:none}}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.side{order:-1;border-left:0}}
+@media(max-width:520px){.wms{gap:10px}.door{width:82%}.progs{grid-template-columns:minmax(0,1fr)}.clock{font-size:28px}.phone{height:680px}.wm{padding:10px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>WashQ ต้นแบบ</h1>
+    <p class="sub">ระบบจองคิวเครื่องซักผ้าในหอพัก · 4 เครื่อง ขนาดปกติ</p>
+  </div>
+  <div class="ctl" aria-label="ควบคุมเวลาเดโม">
+    <span class="clock" id="clock" data-k="clock">18:00:00</span>
+    <div class="seg" role="group" aria-label="ความเร็วเวลา">
+      <button data-act="speed" data-s="1" id="sp1">เวลาจริง</button>
+      <button data-act="speed" data-s="60" id="sp60">1 นาที/วิ</button>
+      <button data-act="speed" data-s="600" id="sp600">10 นาที/วิ</button>
+    </div>
+    <button class="btn" data-act="pause" id="pause">หยุดเวลา</button>
+    <button class="btn" data-act="skip" data-s="300">+5 นาที</button>
+    <button class="btn" data-act="skip" data-s="1800">+30 นาที</button>
+    <button class="btn" data-act="sound" id="sound">เสียงปลุก: เปิด</button>
+    <button class="btn" data-act="reset" data-mode="sample">เริ่มใหม่: ตัวอย่าง</button>
+    <button class="btn" data-act="reset" data-mode="empty">เริ่มใหม่: ว่างทั้งหมด</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="room" aria-labelledby="roomT">
+    <h2 id="roomT">ห้องซักผ้า</h2>
+    <ol class="steps">
+      <li><b>1</b>เลือกบัญชีเหนือมือถือ</li>
+      <li><b>2</b>กดจองคิวในแอป</li>
+      <li><b>3</b>สแกน QR ที่เครื่อง ระบบตรวจว่าเป็นคิวของเรา</li>
+      <li><b>4</b>เลือกโปรแกรมในแอป แล้วจ่ายผ่านแอปธนาคาร</li>
+      <li><b>5</b>เร่งเวลาดูแจ้งเตือนและค่าปรับ</li>
+    </ol>
+    <div class="wms" id="wms"></div>
+    <p class="note">ผู้เช่า เครื่อง และข้อมูลจากเครื่อง Wi-Fi ทั้งหมดเป็นข้อมูลจำลองสำหรับเดโม · ปุ่มสแกน QR ทำงานในนามบัญชีที่เลือกอยู่</p>
+  </section>
+  <aside class="side" aria-label="แอปบนมือถือ">
+    <div class="acct" id="acct" role="group" aria-label="สลับบัญชี"></div>
+    <div class="phone">
+      <div class="scr">
+        <div class="sbar"><span data-k="clockhm"></span><span>WashQ</span></div>
+        <div class="app" id="app"></div>
+        <div id="toast"></div>
+        <div id="sheet"></div>
+        <div id="ov"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<section class="logw" aria-labelledby="logT">
+  <div class="logh">
+    <h2 id="logT">บันทึกเหตุการณ์</h2>
+    <button class="btn" data-act="copylog">คัดลอกบันทึก</button>
+  </div>
+  <ol id="log"></ol>
+  <p class="foot">ใช้เป็นหลักฐานตอนรัน test case: ทุกการจอง การสแกน ค่าปรับ และการเอาผ้าออกถูกบันทึกพร้อมเวลา</p>
+</section>
+
+<script>
+{
+const H=600,STEP=600,AMT=10,CAP=120,OWN=7200,PRE=300;
+const PROGS=[{m:20,n:'ซักเร็ว',p:30},{m:40,n:'ซักปกติ',p:40},{m:60,n:'ซักหนัก',p:50}];
+const USAGE=[['06–08',2],['08–10',5],['10–12',3],['12–14',2],['14–16',4],['16–18',7],['18–20',11],['20–22',12],['22–24',8]];
+const ACCTS=['a','b','c','d','owner'];
+const LBL={idle:'ว่าง',reserved:'ถูกจองไว้',loading:'รอเริ่มซัก',running:'กำลังซัก',done:'รอเอาผ้าออก'};
+const COL={idle:'var(--green)',reserved:'var(--sun)',loading:'var(--sun)',running:'var(--blue)',done:'var(--coral)'};
+const fine=el=>Math.min(CAP,Math.floor(Math.max(0,el)/STEP)*AMT);
+const p2=n=>String(n).padStart(2,'0');
+const hm=t=>{t=((Math.floor(t)%86400)+86400)%86400;return p2(Math.floor(t/3600))+':'+p2(Math.floor(t%3600/60))};
+const hms=t=>hm(t)+':'+p2(Math.floor(((t%60)+60)%60));
+const ms=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+p2(m)+':'+p2(x):m+':'+p2(x)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function blank(){
+  return {t:18*3600,seq:0,
+    machines:[1,2,3,4].map(id=>({id,st:'idle',who:null,hold:0,end:0,done:0,prog:0,f5:0,f10:0,f120:0,bk:0})),
+    queue:[],rev:{wash:0,fine:0},
+    users:{a:{n:'น้องเอ',r:'ห้อง 312',bal:0,ns:0},b:{n:'น้องบี',r:'ห้อง 208',bal:0,ns:0},c:{n:'น้องซี',r:'ห้อง 415',bal:0,ns:0},d:{n:'น้องดี',r:'ห้อง 107',bal:0,ns:0}},
+    inbox:{a:[],b:[],c:[],d:[],owner:[]},alarms:[],snz:[],log:[],
+    storage:'สำนักงานหอ ชั้น 1 ตะกร้าติดเลขห้อง'};
+}
+const nm=(S,u)=>u==='owner'?'เจ้าของหอ':S.users[u].n;
+function log(S,x){S.log.unshift({t:S.t,x});if(S.log.length>300)S.log.pop()}
+function note(S,u,x,al){(S.inbox[u]=S.inbox[u]||[]).unshift({t:S.t,x,al:!!al});if(S.inbox[u].length>30)S.inbox[u].pop();if(al)S.alarms.push({id:++S.seq,u,x})}
+function sample(){
+  const S=blank();const M=S.machines;
+  Object.assign(M[0],{st:'running',who:'b',prog:40,end:S.t+23*60});
+  Object.assign(M[1],{st:'done',who:'c',prog:40,done:S.t-8*60,f5:1});
+  Object.assign(M[3],{st:'running',who:'d',prog:60,end:S.t+52*60});
+  S.inbox.c.push({t:S.t-480,x:'ซักเสร็จแล้ว เครื่อง 2 มาเอาผ้าออกภายใน 10 นาที',al:true});
+  S.rev.wash=130;
+  log(S,'เริ่มเดโม: เครื่อง 1 และ 4 กำลังซัก เครื่อง 2 ซักเสร็จมา 8 นาที เครื่อง 3 ว่าง');
+  return S;
+}
+const mineOf=(S,u)=>S.machines.find(m=>m.who===u);
+function reserve(S,m,u){m.st='reserved';m.who=u;m.hold=S.t+H;note(S,u,`ถึงคิวแล้ว: เครื่อง ${m.id} มาสแกน QR ภายใน 10 นาที (ก่อน ${hm(m.hold)})`,1);log(S,`จัดเครื่อง ${m.id} ให้ ${nm(S,u)} เริ่มนับถอยหลัง 10 นาที`)}
+function free(S,m){Object.assign(m,{st:'idle',who:null,hold:0,end:0,done:0,prog:0,f5:0,f10:0,f120:0});if(!m.bk&&S.queue.length)reserve(S,m,S.queue.shift())}
+function report(S,id,u){
+  const m=S.machines[id-1];if(m.bk)return{ok:0,x:`เครื่อง ${id} ถูกแจ้งเสียไว้แล้ว`};
+  m.bk=1;note(S,'owner',`${nm(S,u)} แจ้งว่าเครื่อง ${id} เสีย`,0);log(S,`${nm(S,u)} แจ้งเครื่อง ${id} เสีย ระบบหยุดจัดคิวให้เครื่องนี้`);
+  if(m.st==='reserved'){const w=m.who;Object.assign(m,{st:'idle',who:null,hold:0});const o=S.machines.find(x=>x.st==='idle'&&!x.bk);if(o)reserve(S,o,w);else{S.queue.unshift(w);note(S,w,`เครื่อง ${id} เสีย คุณกลับไปอยู่คิวแรก`,0)}}
+  return{ok:1,x:`แจ้งเครื่อง ${id} เสียแล้ว เจ้าของหอได้รับแจ้ง`};
+}
+function fix(S,id){const m=S.machines[id-1];m.bk=0;log(S,`เจ้าของหอยืนยันซ่อมเครื่อง ${id} แล้ว`);if(m.st==='idle'&&S.queue.length)reserve(S,m,S.queue.shift());return{ok:1,x:`เครื่อง ${id} กลับมาใช้ได้`}}
+function payWash(S,id,u,p){
+  const m=S.machines[id-1];if(m.st!=='loading'||m.who!==u)return{ok:0,x:'ต้องสแกน QR ปลดล็อกฝาก่อน'};
+  S.rev.wash+=PROGS[p].p;log(S,`${nm(S,u)} ชำระค่าซัก ${PROGS[p].p} บาท ผ่าน PromptPay (จำลอง)`);
+  return startM(S,id,p);
+}
+function book(S,u){
+  const U=S.users[u];
+  if(U.bal>0){log(S,`${U.n} จองไม่สำเร็จ: มีค่าปรับค้าง ${U.bal} บาท`);return{ok:0,x:`มีค่าปรับค้าง ${U.bal} บาท ชำระก่อนจึงจะจองได้`}}
+  if(mineOf(S,u)||S.queue.includes(u))return{ok:0,x:'คุณมีคิวหรือเครื่องที่ใช้อยู่แล้ว'};
+  const m=S.machines.find(x=>x.st==='idle'&&!x.bk);
+  log(S,`${U.n} กดจองคิว`);
+  if(m){reserve(S,m,u);return{ok:1,x:`ได้เครื่อง ${m.id} มาสแกน QR ภายใน 10 นาที`}}
+  S.queue.push(u);log(S,`${U.n} เข้าคิวรอ ลำดับที่ ${S.queue.length}`);
+  return{ok:1,x:`เครื่องไม่ว่าง เข้าคิวแล้ว ลำดับที่ ${S.queue.length}`};
+}
+function cancelQ(S,u){S.queue=S.queue.filter(x=>x!==u);log(S,`${nm(S,u)} ยกเลิกคิว`);return{ok:1,x:'ยกเลิกคิวแล้ว'}}
+function scan(S,id,u){
+  const m=S.machines[id-1];
+  if(u==='owner'){
+    if(m.st!=='done')return{ok:0,x:'เครื่องนี้ไม่มีผ้าค้าง'};
+    const el=S.t-m.done;
+    if(el<OWN){log(S,`เจ้าของหอสแกนเครื่อง ${id} ไม่สำเร็จ: ยังไม่ครบ 2 ชม.`);return{ok:0,x:`ยังไม่ครบ 2 ชม. เอาออกได้ตอน ${hm(m.done+OWN)}`}}
+    const f=fine(el),w=m.who;S.users[w].bal+=f;
+    note(S,w,`เจ้าของหอเอาผ้าออกจากเครื่อง ${id} แล้ว ผ้าอยู่ที่: ${S.storage} · ค่าปรับ ${f} บาท`,1);
+    log(S,`เจ้าของหอเอาผ้าของ ${nm(S,w)} ออกจากเครื่อง ${id} ค่าปรับ ${f} บาท หยุดคิดค่าปรับ`);
+    free(S,m);return{ok:1,x:`เอาผ้าออกแล้ว แจ้ง ${nm(S,w)} พร้อมที่เก็บผ้า`};
+  }
+  const mine=m.who===u,N=nm(S,u);
+  if(m.bk&&m.st==='idle')return{ok:0,x:'เครื่องนี้แจ้งเสีย รอซ่อม'};
+  if(m.st==='idle')return{ok:0,x:'กดจองคิวในแอปก่อน แล้วค่อยสแกน'};
+  if(m.st==='reserved'){
+    if(!mine){log(S,`${N} สแกนเครื่อง ${id} ไม่สำเร็จ: เครื่องถูกจองไว้แล้ว`);return{ok:0,x:'เครื่องนี้ถูกจองไว้แล้ว ฝาไม่เปิด'}}
+    m.st='loading';log(S,`${N} สแกนเครื่อง ${id} ตรวจบัญชีผ่าน ปลดล็อกฝา`);return{ok:1,x:'ตรวจแล้ว เป็นคิวของคุณ ปลดล็อกฝาแล้ว ใส่ผ้าแล้วเลือกโปรแกรมในแอป'};
+  }
+  if(m.st==='loading')return mine?{ok:1,x:'ฝาปลดล็อกอยู่แล้ว เลือกโปรแกรมในแอปได้เลย'}:{ok:0,x:'ไม่ใช่เครื่องของคุณ'};
+  if(m.st==='running'){log(S,`${N} สแกนเครื่อง ${id} ไม่สำเร็จ: กำลังซัก`);return{ok:0,x:'เครื่องกำลังซัก ฝาล็อกอยู่'}}
+  if(!mine){log(S,`${N} สแกนเครื่อง ${id} ไม่สำเร็จ: ไม่ใช่เครื่องของตัวเอง`);return{ok:0,x:'ไม่ใช่เครื่องของคุณ ฝาไม่เปิด'}}
+  const el=S.t-m.done,f=fine(el);S.users[u].bal+=f;
+  log(S,`${N} สแกนเอาผ้าออกจากเครื่อง ${id} หลังซักเสร็จ ${ms(el)} ค่าปรับ ${f} บาท`);
+  if(f)note(S,u,`บันทึกค่าปรับ ${f} บาท ชำระก่อนจองครั้งถัดไป`,0);
+  free(S,m);return{ok:1,x:f?`เอาผ้าออกแล้ว ค่าปรับ ${f} บาท`:'เอาผ้าออกแล้ว ไม่มีค่าปรับ'};
+}
+function startM(S,id,p){
+  const m=S.machines[id-1];
+  if(m.st!=='loading')return{ok:0,x:'ต้องสแกน QR ปลดล็อกฝาก่อน'};
+  const P=PROGS[p];Object.assign(m,{st:'running',prog:P.m,end:S.t+P.m*60,f5:0});
+  log(S,`เครื่อง ${id} เริ่ม${P.n} ${P.m} นาที เครื่องส่งเวลาที่เหลือผ่าน Wi-Fi`);
+  return{ok:1,x:`เครื่อง ${id} เริ่ม${P.n} ${P.m} นาที`};
+}
+function pay(S,u){const b=S.users[u].bal;if(!b)return{ok:0,x:'ไม่มียอดค้าง'};S.users[u].bal=0;S.rev.fine+=b;note(S,u,`ชำระค่าปรับ ${b} บาทแล้ว จองคิวได้ตามปกติ`,0);log(S,`${nm(S,u)} ชำระค่าปรับ ${b} บาท ผ่าน PromptPay (จำลอง)`);return{ok:1,x:'ชำระแล้ว จองคิวได้ตามปกติ'}}
+function step(S){
+  S.t++;
+  for(const m of S.machines){
+    if(m.st==='reserved'&&S.t>=m.hold){const u=m.who;S.users[u].ns++;note(S,u,`คิวหลุด: ไม่ได้สแกนเครื่อง ${m.id} ภายใน 10 นาที ต้องกดจองใหม่`,0);log(S,`${nm(S,u)} ไม่มาตามคิว เครื่อง ${m.id} ไปที่คิวถัดไป`);free(S,m)}
+    else if(m.st==='running'){
+      if(!m.f5&&m.end-S.t<=PRE&&m.end>S.t){m.f5=1;note(S,m.who,`อีก 5 นาที เครื่อง ${m.id} จะซักเสร็จ`,0)}
+      if(S.t>=m.end){m.st='done';m.done=m.end;note(S,m.who,`ซักเสร็จแล้ว เครื่อง ${m.id} มาเอาผ้าออกภายใน 10 นาที`,1);log(S,`เครื่อง ${m.id} ซักเสร็จ (เครื่องรายงาน finish)`)}
+    }else if(m.st==='done'){
+      const el=S.t-m.done;
+      if(!m.f10&&el>=STEP){m.f10=1;note(S,m.who,`เริ่มคิดค่าปรับแล้ว เครื่อง ${m.id}: 10 บาททุก 10 นาที สูงสุด 120 บาท`,0);log(S,`เริ่มคิดค่าปรับ ${nm(S,m.who)} เครื่อง ${m.id}`)}
+      if(!m.f120&&el>=OWN){m.f120=1;note(S,m.who,'ค่าปรับครบ 120 บาท เจ้าของหอเอาผ้าออกได้แล้ว',0);note(S,'owner',`ผ้าค้างครบ 2 ชม. ที่เครื่อง ${m.id} (${nm(S,m.who)}) เอาออกได้แล้ว`,1);log(S,`ผ้าเครื่อง ${m.id} ค้างครบ 2 ชม. เจ้าของหอมีสิทธิ์เอาออก`)}
+    }
+  }
+  if(S.snz.length){for(const z of S.snz)if(S.t>=z.at)S.alarms.push({id:++S.seq,u:z.u,x:z.x});S.snz=S.snz.filter(z=>S.t<z.at)}
+}
+const adv=(S,n)=>{for(let i=0;i<n;i++)step(S)};
+
+function tests(){
+  const R=[],ck=(id,x,ok)=>R.push({id,x,ok:!!ok});let S,r;
+  [[599,0],[600,10],[1199,10],[1200,20],[7199,110],[7200,120],[10800,120]].forEach(([s,f])=>ck('TC12–17',`ค้าง ${ms(s)} → ค่าปรับ ${f} บาท`,fine(s)===f));
+  S=blank();r=book(S,'a');ck('TC01','มีเครื่องว่าง → ได้เครื่องและถูกกันไว้',r.ok&&S.machines[0].st==='reserved'&&S.machines[0].who==='a');
+  S=blank();['a','b','c','d'].forEach(u=>book(S,u));S.users.e={n:'ทดสอบ',r:'',bal:0,ns:0};r=book(S,'e');ck('TC02','เครื่องเต็ม → เข้าคิวลำดับที่ 1',r.ok&&S.queue[0]==='e');
+  S=blank();book(S,'a');adv(S,599);const held=S.machines[0].st==='reserved';adv(S,1);ck('TC04','ไม่สแกนใน 10 นาที → คิวหลุด ต้องจองใหม่',held&&S.machines[0].st==='idle'&&S.users.a.ns===1);
+  S=blank();book(S,'a');r=scan(S,1,'b');ck('TC05','บัญชีอื่นสแกนเครื่องที่ถูกกันไว้ → ฝาไม่เปิด',!r.ok&&S.machines[0].st==='reserved');
+  S=blank();book(S,'a');r=scan(S,1,'a');ck('TC06','เจ้าของคิวสแกน → ตรวจบัญชีผ่าน ปลดล็อกฝา ยังไม่เริ่มซัก',r.ok&&S.machines[0].st==='loading');
+  startM(S,1,0);r=scan(S,1,'b');ck('TC07','สแกนเครื่องที่กำลังซัก → ฝาไม่เปิด',!r.ok);
+  ck('TC08','เวลาที่เหลือตรงกับโปรแกรม 20 นาที',S.machines[0].end-S.t===1200);
+  adv(S,1200);ck('TC10','ครบเวลา → ซักเสร็จและมีเสียงปลุก',S.machines[0].st==='done'&&S.alarms.some(a=>a.u==='a'&&a.x.includes('ซักเสร็จ')));
+  const S2=JSON.parse(JSON.stringify(S));adv(S2,300);scan(S2,1,'a');ck('TC11','เอาผ้าออกภายใน 5 นาที → ไม่มีค่าปรับ',S2.users.a.bal===0&&S2.machines[0].st==='idle');
+  adv(S,7199);r=scan(S,1,'owner');ck('TC16','เจ้าของหอสแกนที่ 1:59:59 → ฝาไม่เปิด',!r.ok);
+  adv(S,1);r=scan(S,1,'owner');ck('TC17','เจ้าของหอสแกนที่ 2:00:00 → เอาออกได้ ค่าปรับหยุดที่ 120 บาท',r.ok&&S.users.a.bal===120);
+  r=book(S,'a');ck('TC19','มีค่าปรับค้าง → จองไม่ได้',!r.ok);
+  pay(S,'a');r=book(S,'a');ck('TC19','ชำระแล้ว → จองได้',r.ok);
+  S=blank();book(S,'a');scan(S,1,'a');r=payWash(S,1,'a',1);ck('ค่าซัก','ชำระค่าซัก 40 บาทในแอป → เครื่องเริ่มซัก 40 นาที',r.ok&&S.machines[0].st==='running'&&S.rev.wash===40&&S.machines[0].end-S.t===2400);
+  S=blank();report(S,1,'b');r=book(S,'a');ck('แจ้งเสีย','เครื่องที่แจ้งเสีย → ระบบไม่จัดให้ใคร',r.ok&&S.machines[1].who==='a'&&S.machines[0].st==='idle');
+  fix(S,1);book(S,'b');ck('แจ้งเสีย','ซ่อมแล้ว → กลับมาจัดคิวได้',S.machines[0].who==='b');
+  return R;
+}
+
+let S=null;
+const ui={u:'a',speed:60,paused:false,sound:true,played:0,view:null,sheet:null,toast:null,tests:null,open:new Set()};
+const $=id=>document.getElementById(id);
+const CLOTH='<i style="left:6%;top:14%;background:#ff7a59"></i><i style="left:52%;top:18%;background:#ffd23f"></i><i style="left:18%;top:56%;background:#2fb06b"></i><i style="left:54%;top:58%;background:#7b5cff"></i>';
+const LOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.8"/></svg>';
+const BELL='<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+
+const bad=m=>m.bk&&m.st==='idle';
+const lab=m=>bad(m)?'แจ้งเสีย รอซ่อม':LBL[m.st];
+const col=m=>bad(m)?'var(--mute)':COL[m.st];
+const freeN=()=>S.machines.filter(m=>m.st==='idle'&&!m.bk).length;
+function api(m){
+  const run=m.st==='running';let job='none';
+  if(run){const f=1-(m.end-S.t)/(m.prog*60);job=f<.6?'washing':f<.85?'rinsing':'spin'}else if(m.st==='done')job='finish';
+  return{deviceId:'washer-0'+m.id,machineState:run?'run':'stop',jobState:job,remainingTime:run?ms(m.end-S.t):'0:00',completionTime:run?hm(m.end):null};
+}
+function detail(m){
+  if(m.st==='reserved')return'รอสแกน '+ms(m.hold-S.t);
+  if(m.st==='running')return'เหลือ '+ms(m.end-S.t);
+  if(m.st==='done')return'ค้าง '+ms(S.t-m.done);
+  return'';
+}
+function live(k){
+  const [t,i]=k.split(':'),m=S.machines[i-1];
+  switch(t){
+    case'clock':return hms(S.t);
+    case'clockhm':return hm(S.t);
+    case'hold':return ms(m.hold-S.t);
+    case'rem':return ms(m.end-S.t);
+    case'el':return ms(S.t-m.done);
+    case'det':return detail(m);
+    case'lcd':if(m.bk&&m.st==='idle')return'เสีย';return{idle:'ว่าง',reserved:'จอง '+ms(m.hold-S.t),loading:'รอเริ่ม',running:ms(m.end-S.t),done:'เสร็จ'}[m.st];
+    case'api':return JSON.stringify(api(m),null,1);
+  }
+  return'';
+}
+function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
+
+function roomHTML(){
+  return S.machines.map(m=>{
+    const open=m.st==='loading',w=m.who?S.users[m.who]:null,cl=['loading','running','done'].includes(m.st)?CLOTH:'';
+    return`<article class="wm s-${bad(m)?'broken':m.st}${open?' open':''}">
+<div class="hd"><b>เครื่อง ${m.id}<small>ขนาดปกติ · Wi-Fi</small></b><span class="lcd" data-k="lcd:${m.id}"></span></div>
+<div class="door"><div class="drum"><div class="spin">${cl}</div></div><span class="lockb">${open?UNLOCK+'ฝาเปิดได้':LOCK+'ฝาล็อก'}</span></div>
+<div class="who">${w?`${esc(w.n)} · ${esc(w.r)}<br><span>${open?'รอเลือกโปรแกรมและชำระในแอป':lab(m)}</span>`:m.bk?'แจ้งเสีย<br><span>รอเจ้าของหอซ่อม</span>':'ว่าง<br><span>ไม่มีผ้าในเครื่อง</span>'}${w&&m.bk?'<br><span>แจ้งเสียแล้ว</span>':''}</div>
+<button class="btn" data-act="scan" data-id="${m.id}">สแกน QR · ${esc(nm(S,ui.u))}</button>
+<details class="api" data-d="${m.id}"${ui.open.has(m.id)?' open':''}><summary>ข้อมูลจากเครื่อง Wi-Fi (จำลอง API)</summary><pre data-k="api:${m.id}"></pre></details>
+</article>`}).join('');
+}
+function inboxHTML(u){
+  const L=(S.inbox[u]||[]).slice(0,8);
+  return`<h4 class="sec">การแจ้งเตือน</h4>${L.length?`<ul class="list inb">${L.map(n=>`<li class="${n.al?'al':''}"><time>${hm(n.t)}</time>${esc(n.x)}</li>`).join('')}</ul>`:'<p class="muted">ยังไม่มีการแจ้งเตือน</p>'}`;
+}
+function userHTML(u){
+  const U=S.users[u],m=mineOf(S,u),qi=S.queue.indexOf(u);
+  let h=`<div class="hi"><b>สวัสดี ${esc(U.n)}</b><span>${esc(U.r)} · หอพักตัวอย่าง</span></div>`;
+  if(U.bal>0)h+=`<section class="card warn"><h3>ค่าปรับค้าง ${U.bal} บาท</h3><p class="muted">จองคิวครั้งถัดไปไม่ได้จนกว่าจะชำระ</p><button class="btn sun full" data-act="paysheet">ชำระผ่าน PromptPay</button></section>`;
+  if(m){
+    const k=m.id;
+    if(m.st==='reserved')h+=`<section class="card ready"><h3>ถึงคิวแล้ว · เครื่อง ${k}</h3><div class="bigt" data-k="hold:${k}"></div><p>ไปที่เครื่องแล้วสแกน QR ก่อน ${hm(m.hold)}</p><p class="muted">ถ้าไม่ทันต้องกดจองใหม่ ระหว่างนี้บัญชีอื่นสแกนเครื่องนี้ไม่ได้</p></section>`;
+    else if(m.st==='loading')h+=`<section class="card ready"><h3>เครื่อง ${k} · ฝาปลดล็อกแล้ว</h3><p>ใส่ผ้า แล้วเลือกโปรแกรมและจ่ายค่าซัก เครื่องจะเริ่มเอง</p><div class="opts">${PROGS.map((p,i)=>`<button data-act="choose" data-id="${k}" data-p="${i}"><b>${p.n}</b><span>${p.m} นาที</span><span>${p.p} บาท</span></button>`).join('')}</div><p class="muted">สถานะจากเครื่อง: ยังไม่เริ่มซัก</p></section>`;
+    else if(m.st==='running')h+=`<section class="card"><h3>กำลังซัก · เครื่อง ${k}</h3><div class="bigt" data-k="rem:${k}"></div><div class="track"><i data-w="${k}"></i></div><p class="muted">เสร็จประมาณ ${hm(m.end)} · เวลาจากเครื่องซักผ้าผ่าน Wi-Fi</p></section>`;
+    else if(m.st==='done'){
+      const el=S.t-m.done,f=fine(el),ph=Math.floor(el/STEP);
+      const nx=el<STEP?`มาเอาผ้าออกก่อน ${hm(m.done+STEP)} จะไม่เสียค่าปรับ`:el<OWN?`เพิ่มเป็น ${f+AMT} บาท ตอน ${hm(m.done+(ph+1)*STEP)} · สูงสุด ${CAP} บาท`:'ค่าปรับครบ 120 บาทแล้ว หยุดคิดเมื่อเอาผ้าออก';
+      h+=`<section class="card ${f?'warn':'ready'}"><h3>ซักเสร็จแล้ว · เครื่อง ${k}</h3><p class="muted">ผ่านไป <span data-k="el:${k}"></span> · ค่าปรับตอนนี้</p><div class="bigt">${f} บาท</div><p>${nx}</p><p class="muted">สแกน QR ที่เครื่องเพื่อเอาผ้าออก${el<OWN?` · เจ้าของหอเอาออกได้ตั้งแต่ ${hm(m.done+OWN)}`:''}</p></section>`;
+    }
+  }else if(qi>=0){
+    const run=S.machines.filter(x=>x.st==='running').map(x=>x.end),e=run.length?Math.min(...run):0;
+    h+=`<section class="card"><h3>รอคิว ลำดับที่ ${qi+1}</h3><p class="muted">${e?`เครื่องที่ใกล้เสร็จที่สุด: ประมาณ ${hm(e)}`:'จะแจ้งเตือนทันทีที่มีเครื่องว่าง'}</p><button class="btn full" data-act="cancel">ยกเลิกคิว</button></section>`;
+  }else{
+    h+=`<section class="card"><h3>ยังไม่มีคิว</h3><p class="muted">ว่าง ${freeN()} เครื่อง · รอคิว ${S.queue.length} คน</p><button class="btn pri full" data-act="book">จองคิว</button></section>`;
+  }
+  h+=`<h4 class="sec">เครื่องทั้งหมด</h4><ul class="list">${S.machines.map(x=>`<li class="mrow"><span><span class="dot" style="background:${col(x)}"></span>เครื่อง ${x.id}${x.who===u?' (ของคุณ)':''}<br><span class="muted">${lab(x)} <span data-k="det:${x.id}"></span></span></span>${x.bk?'<span class="muted">แจ้งเสียแล้ว</span>':`<button class="mini" data-act="report" data-id="${x.id}">แจ้งเสีย</button>`}</li>`).join('')}</ul>`;
+  h+=usageHTML();
+  return h+inboxHTML(u);
+}
+function usageHTML(){
+  const mx=Math.max(...USAGE.map(x=>x[1])),mn=Math.min(...USAGE.map(x=>x[1])),q=USAGE.filter(x=>x[1]===mn).map(x=>x[0]);
+  return`<h4 class="sec">คนใช้น้อยช่วง ${q.join(' และ ')} น.</h4><div class="usage">${USAGE.map(([t,v])=>`<time>${t}</time><div class="bar${v===mn?' q':''}"><i style="width:${(100*v/mx).toFixed(0)}%"></i></div><span>${v} รอบ</span>`).join('')}</div><p class="muted">ข้อมูลตัวอย่าง: จำนวนรอบซักเฉลี่ยต่อวัน ย้อนหลัง 7 วัน</p>`;
+}
+function ownerDyn(){
+  const c=st=>S.machines.filter(m=>m.st===st).length;
+  let h=`<div class="hi"><b>แดชบอร์ดเจ้าของหอ</b><span>หอพักตัวอย่าง · 4 เครื่อง ขนาดปกติ</span></div>`;
+  h+=`<div class="stats"><div><b>${freeN()}</b>ว่าง</div><div><b>${c('running')}</b>กำลังซัก</div><div><b>${c('done')}</b>รอเอาผ้าออก</div><div><b>${S.queue.length}</b>รอคิว</div></div><p class="muted">รายได้วันนี้ (จำลอง): ค่าซัก ${S.rev.wash} บาท · ค่าปรับที่ชำระแล้ว ${S.rev.fine} บาท</p>`;
+  h+=`<h4 class="sec">เครื่องซักผ้า</h4><div class="scroll"><table><thead><tr><th>เครื่อง</th><th>สถานะ</th><th>ผู้ใช้</th><th>รายละเอียด</th></tr></thead><tbody>${S.machines.map(m=>{
+    const w=m.who?S.users[m.who]:null;let d=`<span data-k="det:${m.id}"></span>`;
+    if(m.st==='done'){const el=S.t-m.done;d=`ค้าง <span data-k="el:${m.id}"></span><br>ค่าปรับ ${fine(el)} บาท<br>${el>=OWN?'<b>เอาออกได้แล้ว สแกนที่เครื่อง</b>':`เอาออกได้ ${hm(m.done+OWN)}`}`}
+    return`<tr><td>${m.id}</td><td>${lab(m)}${m.bk?`<br><button class="mini" data-act="fix" data-id="${m.id}">ซ่อมเสร็จ</button>`:''}</td><td>${w?esc(w.n)+'<br>'+esc(w.r):'-'}</td><td>${d}</td></tr>`}).join('')}</tbody></table></div>`;
+  h+=`<h4 class="sec">คิวรอ</h4>${S.queue.length?`<ul class="list">${S.queue.map((u,i)=>`<li><span>${i+1}. ${esc(S.users[u].n)}</span><span class="muted">${esc(S.users[u].r)}</span></li>`).join('')}</ul>`:'<p class="muted">ไม่มีคนรอคิว</p>'}`;
+  h+=`<h4 class="sec">ผู้เช่า</h4><table><thead><tr><th>ผู้เช่า</th><th class="n">ค่าปรับค้าง</th><th class="n">ไม่มาตามคิว</th></tr></thead><tbody>${Object.values(S.users).map(U=>`<tr><td>${esc(U.n)} · ${esc(U.r)}</td><td class="n">${U.bal} บาท</td><td class="n">${U.ns} ครั้ง</td></tr>`).join('')}</tbody></table>`;
+  return h+inboxHTML('owner');
+}
+function ownerStat(){
+  let h=`<h4 class="sec">ที่เก็บผ้าที่เจ้าของหอเอาออก</h4><p class="muted">ข้อความนี้แนบไปกับการแจ้งเตือนถึงเจ้าของผ้า</p><input id="storage" value="${esc(S.storage)}" aria-label="ที่เก็บผ้า"><button class="btn full" data-act="save">บันทึกที่เก็บผ้า</button>`;
+  h+=`<h4 class="sec">ตรวจกฎของระบบอัตโนมัติ</h4><p class="muted">จำลองสถานการณ์ตาม test case บนข้อมูลชุดใหม่ ไม่กระทบเดโมที่เปิดอยู่</p><button class="btn pri full" data-act="tests">รันชุดทดสอบ</button>`;
+  if(ui.tests){const p=ui.tests.filter(t=>t.ok).length;h+=`<p><b>ผ่าน ${p} จาก ${ui.tests.length} ข้อ</b></p><ul class="list tests">${ui.tests.map(t=>`<li><span class="${t.ok?'ok':'no'}">${t.ok?'ผ่าน':'ไม่ผ่าน'}</span><span>${t.id} · ${esc(t.x)}</span></li>`).join('')}</ul>`}
+  return h;
+}
+
+let ac=null;
+function ensureAudio(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch(e){}}
+function beep(){if(!ac||!ui.sound)return;try{const t0=ac.currentTime;for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain(),a=t0+i*.3;o.type='square';o.frequency.value=880;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.12,a+.02);g.gain.exponentialRampToValueAtTime(.0001,a+.2);o.connect(g).connect(ac.destination);o.start(a);o.stop(a+.22)}}catch(e){}}
+function toast(r){ui.toast={ok:r.ok,x:r.x,until:performance.now()+2600}}
+
+function render(){
+  for(const s of[1,60,600])$('sp'+s).setAttribute('aria-pressed',String(ui.speed===s&&!ui.paused));
+  $('pause').textContent=ui.paused?'เดินเวลาต่อ':'หยุดเวลา';
+  $('sound').textContent='เสียงปลุก: '+(ui.sound?'เปิด':'ปิด');
+  setHTML($('acct'),ACCTS.map(u=>{const n=S.alarms.filter(a=>a.u===u).length;return`<button data-act="acct" data-u="${u}" aria-pressed="${ui.u===u}">${esc(nm(S,u))}${n?`<span class="badge">${n}</span>`:''}</button>`}).join(''));
+  setHTML($('wms'),roomHTML());
+  const app=$('app'),own=ui.u==='owner',key=ui.u;
+  if(ui.view!==key){app.innerHTML=own?'<div id="odyn"></div><div id="ostat"></div>':'<div id="udyn"></div>';app.scrollTop=0;ui.view=key}
+  if(own){setHTML($('odyn'),ownerDyn());setHTML($('ostat'),ownerStat())}else setHTML($('udyn'),userHTML(ui.u));
+  const tt=ui.toast&&performance.now()<ui.toast.until?ui.toast:null;
+  setHTML($('toast'),tt?`<div class="toast${tt.ok?'':' err'}" role="status">${esc(tt.x)}</div>`:'');
+  const U=own?null:S.users[ui.u];
+  const bank=(t,amt,ref)=>`<div class="bank"><small>แอปธนาคาร (จำลอง) · PromptPay</small><b>${amt} บาท</b><small>${t} · อ้างอิง ${ref}</small></div>`;
+  let sh='';
+  if(U&&ui.sheet==='pay')sh=`<div class="sheet" role="dialog" aria-label="ชำระค่าปรับ"><h3>ชำระค่าปรับ</h3><p class="muted">ระบบเปิดแอปธนาคารพร้อมยอดให้</p>${bank('ค่าปรับ WashQ',U.bal,'FN-'+esc(U.r.replace(/\D/g,'')))}<button class="btn sun full" data-act="pay">ชำระในแอปธนาคารแล้ว</button><button class="btn full" data-act="close">ยกเลิก</button></div>`;
+  if(U&&ui.sheet==='wash'){const P=PROGS[ui.sp];sh=`<div class="sheet" role="dialog" aria-label="ชำระค่าซัก"><h3>เครื่อง ${ui.sid} · ${P.n} ${P.m} นาที</h3><p class="muted">ตรวจแล้ว: เป็นคิวที่ ${esc(U.n)} จองไว้</p>${bank('ค่าซัก WashQ',P.p,'WQ-'+ui.sid+'-'+hm(S.t).replace(':',''))}<button class="btn sun full" data-act="paywash">ชำระในแอปธนาคารแล้ว</button><button class="btn full" data-act="close">ยกเลิก</button></div>`}
+  setHTML($('sheet'),sh);
+  const al=S.alarms.find(a=>a.u===ui.u);
+  setHTML($('ov'),al?`<div class="ov" role="alertdialog" aria-label="แจ้งเตือนแบบนาฬิกาปลุก"><div class="ring">${BELL}</div><h3>${esc(al.x)}</h3><p>ในแอปจริงดังแม้เปิดโหมดเงียบ (ระบบปลุกของ iOS และ Android)</p><button class="btn sun full" data-act="ack" data-a="${al.id}">รับทราบ</button><button class="btn ghost full" data-act="snz" data-a="${al.id}">เตือนอีกครั้งใน 5 นาที</button></div>`:'');
+  if(al&&al.id>ui.played){ui.played=al.id;beep()}
+  setHTML($('log'),S.log.slice(0,80).map(l=>`<li><time>${hms(l.t)}</time><span>${esc(l.x)}</span></li>`).join(''));
+  for(const e of document.querySelectorAll('[data-k]')){const v=live(e.dataset.k);if(e.textContent!==v)e.textContent=v}
+  for(const e of document.querySelectorAll('[data-w]')){const m=S.machines[e.dataset.w-1];if(m.st==='running')e.style.width=(100*(1-(m.end-S.t)/(m.prog*60))).toFixed(1)+'%'}
+}
+
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){const i=+d.dataset.d;d.open?ui.open.add(i):ui.open.delete(i)}},true);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;ensureAudio();
+  const a=b.dataset.act,id=+b.dataset.id;let r=null;
+  switch(a){
+    case'acct':ui.u=b.dataset.u;ui.sheet=null;break;
+    case'book':r=book(S,ui.u);break;
+    case'cancel':r=cancelQ(S,ui.u);break;
+    case'scan':r=scan(S,id,ui.u);break;
+    case'start':r=startM(S,id,+b.dataset.p);break;
+    case'choose':ui.sheet='wash';ui.sid=id;ui.sp=+b.dataset.p;break;
+    case'paywash':r=payWash(S,ui.sid,ui.u,ui.sp);ui.sheet=null;break;
+    case'report':r=report(S,id,ui.u);break;
+    case'fix':r=fix(S,id);break;
+    case'paysheet':ui.sheet='pay';break;
+    case'pay':r=pay(S,ui.u);ui.sheet=null;break;
+    case'close':ui.sheet=null;break;
+    case'ack':S.alarms=S.alarms.filter(x=>x.id!==+b.dataset.a);break;
+    case'snz':{const al=S.alarms.find(x=>x.id===+b.dataset.a);if(al){S.alarms=S.alarms.filter(x=>x!==al);S.snz.push({at:S.t+300,u:al.u,x:al.x})}r={ok:1,x:'จะเตือนอีกครั้งใน 5 นาที'};break}
+    case'speed':ui.speed=+b.dataset.s;ui.paused=false;break;
+    case'pause':ui.paused=!ui.paused;break;
+    case'skip':adv(S,+b.dataset.s);break;
+    case'sound':ui.sound=!ui.sound;break;
+    case'reset':S=b.dataset.mode==='empty'?blank():sample();if(b.dataset.mode==='empty')log(S,'เริ่มเดโม: เครื่องว่างทั้งหมด');ui.view=null;ui.sheet=null;ui.played=0;ui.tests=null;break;
+    case'tests':ui.tests=tests();break;
+    case'save':{const v=$('storage').value.trim();if(v){S.storage=v;log(S,'เจ้าของหอตั้งที่เก็บผ้า: '+v);r={ok:1,x:'บันทึกที่เก็บผ้าแล้ว'}}break}
+    case'copylog':{const txt=S.log.slice().reverse().map(l=>hms(l.t)+'  '+l.x).join('\n');try{navigator.clipboard.writeText(txt).then(()=>{toast({ok:1,x:'คัดลอกบันทึกแล้ว'});render()},()=>{toast({ok:0,x:'คัดลอกไม่ได้ในหน้านี้'});render()})}catch(err){r={ok:0,x:'คัดลอกไม่ได้ในหน้านี้'}}break}
+  }
+  if(r)toast(r);render();
+});
+
+let acc=0,last=performance.now();
+function start(d){
+  S=d&&d.S&&d.S.machines?d.S:sample();
+  if(d&&d.u&&ACCTS.includes(d.u))ui.u=d.u;
+  window.claude?.hot?.snapshot?.(()=>({S,u:ui.u}));
+  render();
+  setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-last)/1000);last=now;if(!ui.paused){acc+=dt*ui.speed;const n=Math.floor(acc);if(n>0){acc-=n;adv(S,n)}}render()},250);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
