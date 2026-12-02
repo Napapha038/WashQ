@@ -78,7 +78,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .side{padding:20px 16px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;border-left:1px solid var(--line)}
 .acct{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .acct button{position:relative;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14px}
-.acct button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:transparent}
+.acct select{min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);max-width:100%}
 .badge{position:absolute;top:-6px;right:-4px;background:var(--coral);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
 .phone{width:min(360px,100%);height:740px;background:#0e1424;border-radius:42px;padding:11px;position:relative}
 .scr{background:var(--scr);border-radius:32px;height:100%;overflow:hidden;position:relative;display:flex;flex-direction:column}
@@ -170,6 +170,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <button class="btn" data-act="sound" id="sound">เสียงปลุก: เปิด</button>
     <button class="btn" data-act="reset" data-mode="sample">เริ่มใหม่: ตัวอย่าง</button>
     <button class="btn" data-act="reset" data-mode="empty">เริ่มใหม่: ว่างทั้งหมด</button>
+    <button class="btn" data-act="reset" data-mode="busy">เริ่มใหม่: คิวยาว</button>
   </div>
 </header>
 
@@ -177,7 +178,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section class="room" aria-labelledby="roomT">
     <h2 id="roomT">ห้องซักผ้า</h2>
     <ol class="steps">
-      <li><b>1</b>เลือกบัญชีเหนือมือถือ</li>
+      <li><b>1</b>เลือกบัญชีเหนือมือถือ (ผู้เช่า 10 คน)</li>
       <li><b>2</b>กดจองคิวในแอป</li>
       <li><b>3</b>สแกน QR ที่เครื่อง ระบบตรวจว่าเป็นคิวของเรา</li>
       <li><b>4</b>เลือกโปรแกรมในแอป แล้วจ่ายผ่านแอปธนาคาร</li>
@@ -187,7 +188,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <p class="note">ผู้เช่า เครื่อง และข้อมูลจากเครื่อง Wi-Fi ทั้งหมดเป็นข้อมูลจำลองสำหรับเดโม · ปุ่มสแกน QR ทำงานในนามบัญชีที่เลือกอยู่</p>
   </section>
   <aside class="side" aria-label="แอปบนมือถือ">
-    <div class="acct" id="acct" role="group" aria-label="สลับบัญชี"></div>
+    <div class="acct"><select id="who" aria-label="สลับบัญชี"></select><button data-act="others">+ คนอื่นจองเพิ่ม</button></div>
     <div class="phone">
       <div class="scr">
         <div class="sbar"><span data-k="clockhm"></span><span>WashQ</span></div>
@@ -214,7 +215,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 const H=600,STEP=600,AMT=10,CAP=120,OWN=7200,PRE=300;
 const PROGS=[{m:20,n:'ซักเร็ว',p:30},{m:40,n:'ซักปกติ',p:40},{m:60,n:'ซักหนัก',p:50}];
 const USAGE=[['06–08',2],['08–10',5],['10–12',3],['12–14',2],['14–16',4],['16–18',7],['18–20',11],['20–22',12],['22–24',8]];
-const ACCTS=['a','b','c','d','owner'];
+const TEN=[['a','น้องเอ','312'],['b','น้องบี','208'],['c','น้องซี','415'],['d','น้องดี','107'],['e','น้องอี','520'],['f','น้องเอฟ','301'],['g','น้องจี','214'],['h','น้องเอช','405'],['i','น้องไอ','118'],['j','น้องเจ','509']];
+const ACCTS=[...TEN.map(x=>x[0]),'owner'];
+const CYC=50*60,PICK=5*60;
 const LBL={idle:'ว่าง',reserved:'ถูกจองไว้',loading:'รอเริ่มซัก',running:'กำลังซัก',done:'รอเอาผ้าออก'};
 const COL={idle:'var(--green)',reserved:'var(--sun)',loading:'var(--sun)',running:'var(--blue)',done:'var(--coral)'};
 const fine=el=>Math.min(CAP,Math.floor(Math.max(0,el)/STEP)*AMT);
@@ -228,8 +231,8 @@ function blank(){
   return {t:18*3600,seq:0,
     machines:[1,2,3,4].map(id=>({id,st:'idle',who:null,hold:0,end:0,done:0,prog:0,f5:0,f10:0,f120:0,bk:0})),
     queue:[],rev:{wash:0,fine:0},
-    users:{a:{n:'น้องเอ',r:'ห้อง 312',bal:0,ns:0},b:{n:'น้องบี',r:'ห้อง 208',bal:0,ns:0},c:{n:'น้องซี',r:'ห้อง 415',bal:0,ns:0},d:{n:'น้องดี',r:'ห้อง 107',bal:0,ns:0}},
-    inbox:{a:[],b:[],c:[],d:[],owner:[]},alarms:[],snz:[],log:[],
+    users:Object.fromEntries(TEN.map(([k,n,r])=>[k,{n,r:'ห้อง '+r,bal:0,ns:0,cx:0}])),
+    inbox:Object.fromEntries(ACCTS.map(k=>[k,[]])),alarms:[],snz:[],log:[],
     storage:'สำนักงานหอ ชั้น 1 ตะกร้าติดเลขห้อง'};
 }
 const nm=(S,u)=>u==='owner'?'เจ้าของหอ':S.users[u].n;
@@ -244,6 +247,10 @@ function sample(){
   S.rev.wash=130;
   log(S,'เริ่มเดโม: เครื่อง 1 และ 4 กำลังซัก เครื่อง 2 ซักเสร็จมา 8 นาที เครื่อง 3 ว่าง');
   return S;
+}
+function sampleBusy(){
+  const S=sample();Object.assign(S.machines[2],{st:'running',who:'f',prog:40,end:S.t+35*60});S.queue=['g','h','i','j'];S.rev.wash+=40;
+  log(S,'เริ่มเดโมคิวยาว: เครื่องเต็มทั้ง 4 เครื่อง มีคนรอคิว 4 คน');return S;
 }
 const mineOf=(S,u)=>S.machines.find(m=>m.who===u);
 function reserve(S,m,u){m.st='reserved';m.who=u;m.hold=S.t+H;note(S,u,`ถึงคิวแล้ว: เครื่อง ${m.id} มาสแกน QR ภายใน 10 นาที (ก่อน ${hm(m.hold)})`,1);log(S,`จัดเครื่อง ${m.id} ให้ ${nm(S,u)} เริ่มนับถอยหลัง 10 นาที`)}
@@ -269,6 +276,13 @@ function book(S,u){
   if(m){reserve(S,m,u);return{ok:1,x:`ได้เครื่อง ${m.id} มาสแกน QR ภายใน 10 นาที`}}
   S.queue.push(u);log(S,`${U.n} เข้าคิวรอ ลำดับที่ ${S.queue.length}`);
   return{ok:1,x:`เครื่องไม่ว่าง เข้าคิวแล้ว ลำดับที่ ${S.queue.length}`};
+}
+function cancelBook(S,u){
+  const m=mineOf(S,u),U=S.users[u];
+  if(S.queue.includes(u)){S.queue=S.queue.filter(x=>x!==u);U.cx++;log(S,`${U.n} ยกเลิกคิวระหว่างรอ`);return{ok:1,x:'ยกเลิกคิวแล้ว'}}
+  if(m&&(m.st==='reserved'||m.st==='loading')){const was=m.st;U.cx++;log(S,`${U.n} ยกเลิกการจองเครื่อง ${m.id}${was==='loading'?' (ปลดล็อกฝาแล้ว ยังไม่ได้จ่าย)':''} ส่งต่อคิวถัดไป`);free(S,m);return{ok:1,x:'ยกเลิกการจองแล้ว ไม่เสียค่าปรับ'}}
+  if(m)return{ok:0,x:'เครื่องเริ่มซักแล้ว ยกเลิกไม่ได้'};
+  return{ok:0,x:'ไม่มีคิวให้ยกเลิก'};
 }
 function cancelQ(S,u){S.queue=S.queue.filter(x=>x!==u);log(S,`${nm(S,u)} ยกเลิกคิว`);return{ok:1,x:'ยกเลิกคิวแล้ว'}}
 function scan(S,id,u){
@@ -322,11 +336,17 @@ function step(S){
 }
 const adv=(S,n)=>{for(let i=0;i<n;i++)step(S)};
 
+function etaFor(St,k){
+  const T=St.machines.filter(m=>!m.bk).map(m=>m.st==='idle'?St.t:m.st==='done'?Math.max(St.t+PICK,m.done+STEP):m.st==='running'?m.end+PICK:St.t+CYC);
+  if(!T.length)return St.t;
+  for(let i=0;;i++){T.sort((a,b)=>a-b);if(i===k)return Math.max(St.t,T[0]);T[0]+=CYC}
+}
+const waitMin=(St,e)=>Math.max(0,Math.round((e-St.t)/60));
 function tests(){
   const R=[],ck=(id,x,ok)=>R.push({id,x,ok:!!ok});let S,r;
   [[599,0],[600,10],[1199,10],[1200,20],[7199,110],[7200,120],[10800,120]].forEach(([s,f])=>ck('TC12–17',`ค้าง ${ms(s)} → ค่าปรับ ${f} บาท`,fine(s)===f));
   S=blank();r=book(S,'a');ck('TC01','มีเครื่องว่าง → ได้เครื่องและถูกกันไว้',r.ok&&S.machines[0].st==='reserved'&&S.machines[0].who==='a');
-  S=blank();['a','b','c','d'].forEach(u=>book(S,u));S.users.e={n:'ทดสอบ',r:'',bal:0,ns:0};r=book(S,'e');ck('TC02','เครื่องเต็ม → เข้าคิวลำดับที่ 1',r.ok&&S.queue[0]==='e');
+  S=blank();['a','b','c','d'].forEach(u=>book(S,u));S.users.e={n:'ทดสอบ',r:'',bal:0,ns:0,cx:0};r=book(S,'e');ck('TC02','เครื่องเต็ม → เข้าคิวลำดับที่ 1',r.ok&&S.queue[0]==='e');
   S=blank();book(S,'a');adv(S,599);const held=S.machines[0].st==='reserved';adv(S,1);ck('TC04','ไม่สแกนใน 10 นาที → คิวหลุด ต้องจองใหม่',held&&S.machines[0].st==='idle'&&S.users.a.ns===1);
   S=blank();book(S,'a');r=scan(S,1,'b');ck('TC05','บัญชีอื่นสแกนเครื่องที่ถูกกันไว้ → ฝาไม่เปิด',!r.ok&&S.machines[0].st==='reserved');
   S=blank();book(S,'a');r=scan(S,1,'a');ck('TC06','เจ้าของคิวสแกน → ตรวจบัญชีผ่าน ปลดล็อกฝา ยังไม่เริ่มซัก',r.ok&&S.machines[0].st==='loading');
@@ -339,6 +359,11 @@ function tests(){
   r=book(S,'a');ck('TC19','มีค่าปรับค้าง → จองไม่ได้',!r.ok);
   pay(S,'a');r=book(S,'a');ck('TC19','ชำระแล้ว → จองได้',r.ok);
   S=blank();book(S,'a');scan(S,1,'a');r=payWash(S,1,'a',1);ck('ค่าซัก','ชำระค่าซัก 40 บาทในแอป → เครื่องเริ่มซัก 40 นาที',r.ok&&S.machines[0].st==='running'&&S.rev.wash===40&&S.machines[0].end-S.t===2400);
+  S=blank();['a','b','c','d'].forEach(u=>book(S,u));S.users.e={n:'ทดสอบ',r:'',bal:0,ns:0,cx:0};book(S,'e');r=cancelBook(S,'a');ck('ยกเลิก','ยกเลิกตอนถึงคิว → เครื่องส่งต่อคิวถัดไป ไม่นับเป็นไม่มาตามคิว',r.ok&&S.machines[0].who==='e'&&S.machines[0].st==='reserved'&&S.users.a.ns===0&&S.users.a.cx===1);
+  S=blank();['a','b','c','d'].forEach(u=>book(S,u));S.users.e={n:'ทดสอบ',r:'',bal:0,ns:0,cx:0};book(S,'e');r=cancelBook(S,'e');ck('ยกเลิก','ยกเลิกระหว่างรอคิว → ออกจากคิว',r.ok&&S.queue.length===0);
+  S=blank();book(S,'a');scan(S,1,'a');r=cancelBook(S,'a');ck('ยกเลิก','ยกเลิกหลังปลดล็อกฝาแต่ยังไม่จ่าย → เครื่องกลับมาว่าง',r.ok&&S.machines[0].st==='idle');
+  S=blank();book(S,'a');scan(S,1,'a');startM(S,1,0);r=cancelBook(S,'a');ck('ยกเลิก','เครื่องเริ่มซักแล้ว → ยกเลิกไม่ได้',!r.ok&&S.machines[0].st==='running');
+  S=blank();['a','b','c','d','e','f','g'].forEach(u=>book(S,u));const e0=etaFor(S,0),e1=etaFor(S,1),e2=etaFor(S,2);ck('รอคิว','คิวยิ่งหลัง เวลาถึงคิวยิ่งช้า และไม่เร็วกว่าตอนนี้',S.queue.length===3&&e0>S.t&&e0<=e1&&e1<=e2);
   S=blank();report(S,1,'b');r=book(S,'a');ck('แจ้งเสีย','เครื่องที่แจ้งเสีย → ระบบไม่จัดให้ใคร',r.ok&&S.machines[1].who==='a'&&S.machines[0].st==='idle');
   fix(S,1);book(S,'b');ck('แจ้งเสีย','ซ่อมแล้ว → กลับมาจัดคิวได้',S.machines[0].who==='b');
   return R;
@@ -404,8 +429,8 @@ function userHTML(u){
   if(U.bal>0)h+=`<section class="card warn"><h3>ค่าปรับค้าง ${U.bal} บาท</h3><p class="muted">จองคิวครั้งถัดไปไม่ได้จนกว่าจะชำระ</p><button class="btn sun full" data-act="paysheet">ชำระผ่าน PromptPay</button></section>`;
   if(m){
     const k=m.id;
-    if(m.st==='reserved')h+=`<section class="card ready"><h3>ถึงคิวแล้ว · เครื่อง ${k}</h3><div class="bigt" data-k="hold:${k}"></div><p>ไปที่เครื่องแล้วสแกน QR ก่อน ${hm(m.hold)}</p><p class="muted">ถ้าไม่ทันต้องกดจองใหม่ ระหว่างนี้บัญชีอื่นสแกนเครื่องนี้ไม่ได้</p></section>`;
-    else if(m.st==='loading')h+=`<section class="card ready"><h3>เครื่อง ${k} · ฝาปลดล็อกแล้ว</h3><p>ใส่ผ้า แล้วเลือกโปรแกรมและจ่ายค่าซัก เครื่องจะเริ่มเอง</p><div class="opts">${PROGS.map((p,i)=>`<button data-act="choose" data-id="${k}" data-p="${i}"><b>${p.n}</b><span>${p.m} นาที</span><span>${p.p} บาท</span></button>`).join('')}</div><p class="muted">สถานะจากเครื่อง: ยังไม่เริ่มซัก</p></section>`;
+    if(m.st==='reserved')h+=`<section class="card ready"><h3>ถึงคิวแล้ว · เครื่อง ${k}</h3><div class="bigt" data-k="hold:${k}"></div><p>ไปที่เครื่องแล้วสแกน QR ก่อน ${hm(m.hold)}</p><p class="muted">ถ้าไม่ทันต้องกดจองใหม่ ระหว่างนี้บัญชีอื่นสแกนเครื่องนี้ไม่ได้</p><button class="btn full" data-act="askcancel">ยกเลิกการจอง</button></section>`;
+    else if(m.st==='loading')h+=`<section class="card ready"><h3>เครื่อง ${k} · ฝาปลดล็อกแล้ว</h3><p>ใส่ผ้า แล้วเลือกโปรแกรมและจ่ายค่าซัก เครื่องจะเริ่มเอง</p><div class="opts">${PROGS.map((p,i)=>`<button data-act="choose" data-id="${k}" data-p="${i}"><b>${p.n}</b><span>${p.m} นาที</span><span>${p.p} บาท</span></button>`).join('')}</div><p class="muted">สถานะจากเครื่อง: ยังไม่เริ่มซัก</p><button class="btn full" data-act="askcancel">ยกเลิกการจอง</button></section>`;
     else if(m.st==='running')h+=`<section class="card"><h3>กำลังซัก · เครื่อง ${k}</h3><div class="bigt" data-k="rem:${k}"></div><div class="track"><i data-w="${k}"></i></div><p class="muted">เสร็จประมาณ ${hm(m.end)} · เวลาจากเครื่องซักผ้าผ่าน Wi-Fi</p></section>`;
     else if(m.st==='done'){
       const el=S.t-m.done,f=fine(el),ph=Math.floor(el/STEP);
@@ -413,10 +438,10 @@ function userHTML(u){
       h+=`<section class="card ${f?'warn':'ready'}"><h3>ซักเสร็จแล้ว · เครื่อง ${k}</h3><p class="muted">ผ่านไป <span data-k="el:${k}"></span> · ค่าปรับตอนนี้</p><div class="bigt">${f} บาท</div><p>${nx}</p><p class="muted">สแกน QR ที่เครื่องเพื่อเอาผ้าออก${el<OWN?` · เจ้าของหอเอาออกได้ตั้งแต่ ${hm(m.done+OWN)}`:''}</p></section>`;
     }
   }else if(qi>=0){
-    const run=S.machines.filter(x=>x.st==='running').map(x=>x.end),e=run.length?Math.min(...run):0;
-    h+=`<section class="card"><h3>รอคิว ลำดับที่ ${qi+1}</h3><p class="muted">${e?`เครื่องที่ใกล้เสร็จที่สุด: ประมาณ ${hm(e)}`:'จะแจ้งเตือนทันทีที่มีเครื่องว่าง'}</p><button class="btn full" data-act="cancel">ยกเลิกคิว</button></section>`;
+    const e=etaFor(S,qi);
+    h+=`<section class="card"><h3>คุณอยู่คิวที่</h3><div class="bigt">${qi+1}</div><p>${qi?`ต้องรออีก ${qi} คิว`:'คุณเป็นคิวถัดไป'} · รอประมาณ ${waitMin(S,e)} นาที</p><p class="muted">ถึงคิวเร็วสุดประมาณ ${hm(e)} · ประมาณจากเวลาที่เหลือของแต่ละเครื่อง และเฉลี่ยคนละ 50 นาที (เดินมา ซัก และเอาผ้าออก) ระบบจะแจ้งเตือนทันทีที่ถึงคิว</p><button class="btn full" data-act="askcancel">ยกเลิกคิว</button></section>`;
   }else{
-    h+=`<section class="card"><h3>ยังไม่มีคิว</h3><p class="muted">ว่าง ${freeN()} เครื่อง · รอคิว ${S.queue.length} คน</p><button class="btn pri full" data-act="book">จองคิว</button></section>`;
+    h+=`<section class="card"><h3>ยังไม่มีคิว</h3><p class="muted">ว่าง ${freeN()} เครื่อง · รอคิว ${S.queue.length} คน${freeN()?'':` · ถ้าจองตอนนี้รอประมาณ ${waitMin(S,etaFor(S,S.queue.length))} นาที`}</p><button class="btn pri full" data-act="book">จองคิว</button></section>`;
   }
   h+=`<h4 class="sec">เครื่องทั้งหมด</h4><ul class="list">${S.machines.map(x=>`<li class="mrow"><span><span class="dot" style="background:${col(x)}"></span>เครื่อง ${x.id}${x.who===u?' (ของคุณ)':''}<br><span class="muted">${lab(x)} <span data-k="det:${x.id}"></span></span></span>${x.bk?'<span class="muted">แจ้งเสียแล้ว</span>':`<button class="mini" data-act="report" data-id="${x.id}">แจ้งเสีย</button>`}</li>`).join('')}</ul>`;
   h+=usageHTML();
@@ -435,7 +460,7 @@ function ownerDyn(){
     if(m.st==='done'){const el=S.t-m.done;d=`ค้าง <span data-k="el:${m.id}"></span><br>ค่าปรับ ${fine(el)} บาท<br>${el>=OWN?'<b>เอาออกได้แล้ว สแกนที่เครื่อง</b>':`เอาออกได้ ${hm(m.done+OWN)}`}`}
     return`<tr><td>${m.id}</td><td>${lab(m)}${m.bk?`<br><button class="mini" data-act="fix" data-id="${m.id}">ซ่อมเสร็จ</button>`:''}</td><td>${w?esc(w.n)+'<br>'+esc(w.r):'-'}</td><td>${d}</td></tr>`}).join('')}</tbody></table></div>`;
   h+=`<h4 class="sec">คิวรอ</h4>${S.queue.length?`<ul class="list">${S.queue.map((u,i)=>`<li><span>${i+1}. ${esc(S.users[u].n)}</span><span class="muted">${esc(S.users[u].r)}</span></li>`).join('')}</ul>`:'<p class="muted">ไม่มีคนรอคิว</p>'}`;
-  h+=`<h4 class="sec">ผู้เช่า</h4><table><thead><tr><th>ผู้เช่า</th><th class="n">ค่าปรับค้าง</th><th class="n">ไม่มาตามคิว</th></tr></thead><tbody>${Object.values(S.users).map(U=>`<tr><td>${esc(U.n)} · ${esc(U.r)}</td><td class="n">${U.bal} บาท</td><td class="n">${U.ns} ครั้ง</td></tr>`).join('')}</tbody></table>`;
+  h+=`<h4 class="sec">ผู้เช่า</h4><table><thead><tr><th>ผู้เช่า</th><th class="n">ค่าปรับค้าง</th><th class="n">ไม่มาตามคิว</th><th class="n">ยกเลิกเอง</th></tr></thead><tbody>${Object.values(S.users).map(U=>`<tr><td>${esc(U.n)} · ${esc(U.r)}</td><td class="n">${U.bal} บาท</td><td class="n">${U.ns} ครั้ง</td><td class="n">${U.cx||0} ครั้ง</td></tr>`).join('')}</tbody></table>`;
   return h+inboxHTML('owner');
 }
 function ownerStat(){
@@ -454,7 +479,8 @@ function render(){
   for(const s of[1,60,600])$('sp'+s).setAttribute('aria-pressed',String(ui.speed===s&&!ui.paused));
   $('pause').textContent=ui.paused?'เดินเวลาต่อ':'หยุดเวลา';
   $('sound').textContent='เสียงปลุก: '+(ui.sound?'เปิด':'ปิด');
-  setHTML($('acct'),ACCTS.map(u=>{const n=S.alarms.filter(a=>a.u===u).length;return`<button data-act="acct" data-u="${u}" aria-pressed="${ui.u===u}">${esc(nm(S,u))}${n?`<span class="badge">${n}</span>`:''}</button>`}).join(''));
+  setHTML($('who'),ACCTS.map(u=>{const n=S.alarms.filter(a=>a.u===u).length;return`<option value="${u}">${esc(nm(S,u))}${u==='owner'?'':' · '+esc(S.users[u].r)}${n?' · มีแจ้งเตือน '+n:''}</option>`}).join(''));
+  if($('who').value!==ui.u)$('who').value=ui.u;
   setHTML($('wms'),roomHTML());
   const app=$('app'),own=ui.u==='owner',key=ui.u;
   if(ui.view!==key){app.innerHTML=own?'<div id="odyn"></div><div id="ostat"></div>':'<div id="udyn"></div>';app.scrollTop=0;ui.view=key}
@@ -465,6 +491,10 @@ function render(){
   const bank=(t,amt,ref)=>`<div class="bank"><small>แอปธนาคาร (จำลอง) · PromptPay</small><b>${amt} บาท</b><small>${t} · อ้างอิง ${ref}</small></div>`;
   let sh='';
   if(U&&ui.sheet==='pay')sh=`<div class="sheet" role="dialog" aria-label="ชำระค่าปรับ"><h3>ชำระค่าปรับ</h3><p class="muted">ระบบเปิดแอปธนาคารพร้อมยอดให้</p>${bank('ค่าปรับ WashQ',U.bal,'FN-'+esc(U.r.replace(/\D/g,'')))}<button class="btn sun full" data-act="pay">ชำระในแอปธนาคารแล้ว</button><button class="btn full" data-act="close">ยกเลิก</button></div>`;
+  if(U&&ui.sheet==='confirm'){const q=S.queue.length,f=freeN();
+    if(f)sh=`<div class="sheet" role="dialog" aria-label="ยืนยันการจอง"><h3>มีเครื่องว่างตอนนี้</h3><p class="muted">จองแล้วได้เครื่องทันที ต้องไปสแกน QR ภายใน 10 นาที</p><button class="btn sun full" data-act="confirmbook">จองเลย</button><button class="btn full" data-act="declinebook">ไม่จองตอนนี้</button></div>`;
+    else{const e=etaFor(S,q),w=waitMin(S,e);sh=`<div class="sheet" role="dialog" aria-label="ยืนยันการจอง"><h3>เครื่องเต็มทุกเครื่อง</h3><div class="bank"><small>ถ้าจองตอนนี้ คุณจะเป็นคิวที่ ${q+1}</small><b>รอประมาณ ${w} นาที</b><small>${q?`ต้องรออีก ${q} คิว`:'ไม่มีคนรอก่อนหน้า'} · ถึงคิวเร็วสุดประมาณ ${hm(e)}</small></div><p class="muted">ยกเลิกคิวได้ทุกเมื่อก่อนเริ่มซัก ไม่เสียค่าปรับ</p><button class="btn sun full" data-act="confirmbook">จองคิว</button><button class="btn full" data-act="declinebook" data-wait="${w}">ไม่จองตอนนี้</button></div>`}}
+  if(U&&ui.sheet==='cancel'){const m=mineOf(S,ui.u);sh=`<div class="sheet" role="dialog" aria-label="ยืนยันยกเลิก"><h3>${m?'ยกเลิกการจองเครื่อง '+m.id+'?':'ยกเลิกคิว?'}</h3><p class="muted">คิวจะส่งต่อให้คนถัดไปทันที ไม่เสียค่าปรับ ถ้าจะซักอีกต้องกดจองใหม่${m&&m.st==='loading'?' · เอาผ้าออกจากเครื่องก่อนยกเลิก':''}</p><button class="btn sun full" data-act="cancelok">ยืนยันยกเลิก</button><button class="btn full" data-act="close">ไม่ยกเลิก</button></div>`}
   if(U&&ui.sheet==='wash'){const P=PROGS[ui.sp];sh=`<div class="sheet" role="dialog" aria-label="ชำระค่าซัก"><h3>เครื่อง ${ui.sid} · ${P.n} ${P.m} นาที</h3><p class="muted">ตรวจแล้ว: เป็นคิวที่ ${esc(U.n)} จองไว้</p>${bank('ค่าซัก WashQ',P.p,'WQ-'+ui.sid+'-'+hm(S.t).replace(':',''))}<button class="btn sun full" data-act="paywash">ชำระในแอปธนาคารแล้ว</button><button class="btn full" data-act="close">ยกเลิก</button></div>`}
   setHTML($('sheet'),sh);
   const al=S.alarms.find(a=>a.u===ui.u);
@@ -475,14 +505,20 @@ function render(){
   for(const e of document.querySelectorAll('[data-w]')){const m=S.machines[e.dataset.w-1];if(m.st==='running')e.style.width=(100*(1-(m.end-S.t)/(m.prog*60))).toFixed(1)+'%'}
 }
 
+document.addEventListener('change',e=>{if(e.target.id==='who'){ui.u=e.target.value;ui.sheet=null;render()}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.d){const i=+d.dataset.d;d.open?ui.open.add(i):ui.open.delete(i)}},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;ensureAudio();
   const a=b.dataset.act,id=+b.dataset.id;let r=null;
   switch(a){
     case'acct':ui.u=b.dataset.u;ui.sheet=null;break;
-    case'book':r=book(S,ui.u);break;
+    case'book':if(S.users[ui.u].bal>0||mineOf(S,ui.u)||S.queue.includes(ui.u))r=book(S,ui.u);else ui.sheet='confirm';break;
+    case'confirmbook':r=book(S,ui.u);ui.sheet=null;break;
+    case'declinebook':ui.sheet=null;log(S,`${nm(S,ui.u)} ดูเวลารอ${b.dataset.wait?` (${b.dataset.wait} นาที)`:''} แล้วเลือกไม่จอง`);r={ok:1,x:'ยังไม่จอง กลับมาจองใหม่ได้ทุกเมื่อ'};break;
+    case'others':{const u=ACCTS.find(x=>x!=='owner'&&x!==ui.u&&!mineOf(S,x)&&!S.queue.includes(x)&&!S.users[x].bal);if(u){const q=book(S,u);r={ok:1,x:`${nm(S,u)}: ${q.x}`}}else r={ok:0,x:'ทุกคนจองอยู่แล้ว'};break}
     case'cancel':r=cancelQ(S,ui.u);break;
+    case'askcancel':ui.sheet='cancel';break;
+    case'cancelok':r=cancelBook(S,ui.u);ui.sheet=null;break;
     case'scan':r=scan(S,id,ui.u);break;
     case'start':r=startM(S,id,+b.dataset.p);break;
     case'choose':ui.sheet='wash';ui.sid=id;ui.sp=+b.dataset.p;break;
@@ -498,7 +534,7 @@ document.addEventListener('click',e=>{
     case'pause':ui.paused=!ui.paused;break;
     case'skip':adv(S,+b.dataset.s);break;
     case'sound':ui.sound=!ui.sound;break;
-    case'reset':S=b.dataset.mode==='empty'?blank():sample();if(b.dataset.mode==='empty')log(S,'เริ่มเดโม: เครื่องว่างทั้งหมด');ui.view=null;ui.sheet=null;ui.played=0;ui.tests=null;break;
+    case'reset':S=b.dataset.mode==='empty'?blank():b.dataset.mode==='busy'?sampleBusy():sample();if(b.dataset.mode==='empty')log(S,'เริ่มเดโม: เครื่องว่างทั้งหมด');ui.view=null;ui.sheet=null;ui.played=0;ui.tests=null;break;
     case'tests':ui.tests=tests();break;
     case'save':{const v=$('storage').value.trim();if(v){S.storage=v;log(S,'เจ้าของหอตั้งที่เก็บผ้า: '+v);r={ok:1,x:'บันทึกที่เก็บผ้าแล้ว'}}break}
     case'copylog':{const txt=S.log.slice().reverse().map(l=>hms(l.t)+'  '+l.x).join('\n');try{navigator.clipboard.writeText(txt).then(()=>{toast({ok:1,x:'คัดลอกบันทึกแล้ว'});render()},()=>{toast({ok:0,x:'คัดลอกไม่ได้ในหน้านี้'});render()})}catch(err){r={ok:0,x:'คัดลอกไม่ได้ในหน้านี้'}}break}
