@@ -4,7 +4,7 @@
 ข้อมูลผู้เช่า เครื่อง และข้อมูลจากเครื่อง Wi-Fi ทั้งหมดเป็นข้อมูลจำลอง
 
 ## วิธีเปิด
-
+https:///Napapha038.github.io/WashQ/index-2.html
 - **บนเครื่องตัวเอง:** ดาวน์โหลด `index.html` แล้วดับเบิลคลิกเปิดในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร
 - **เป็นเว็บบน GitHub:** ไปที่ Settings → Pages → Source เลือก `Deploy from a branch` → branch `main` / โฟลเดอร์ `/ (root)` → Save รอสักครู่จะได้ลิงก์ `https://<ชื่อผู้ใช้>.github.io/<ชื่อ repo>/`
 
